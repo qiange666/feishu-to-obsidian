@@ -1,0 +1,126 @@
+# ============================================================
+# 飞书云文档 → Obsidian 知识库同步 配置模板
+# 首次使用请复制本文件为 config.yaml，并务必修改 app_id / app_secret
+# ============================================================
+
+feishu:
+  # 要同步的飞书云空间文件夹 URL 或 token（留空则跳过云空间扫描）
+  # 例如: https://xxx.feishu.cn/drive/folder/fldcnXXXX 或 fldcnXXXX
+  source_folder: ''
+
+  # 可选：租户域名（一般不用填，会自动从 source_folder 的域名推断）
+  # 只有当 source_folder 填的是纯 token 时，才需要它来拼文档绝对链接
+  domain: ''
+
+  # 认证模式：tenant=应用身份（需机器人加群），user=用户身份（OAuth 授权，无需加群）
+  auth_mode: user
+
+  recursive: true
+  doc_types:
+    - docx
+    - sheet
+    - bitable
+    - slides
+    - wiki
+
+  # 命中这些关键词的文档会被跳过
+  skip_keywords:
+    - 草稿
+    - 临时
+    - 未完成
+
+  group_chats:
+    enabled: false
+    chats: []
+    scan_days: 30
+    max_messages: 500
+
+  # ---- @提及还原 ----
+  # 飞书文档里的「@某人」导出成 Markdown 后会变成 @ou_7bccd58e...（open_id 乱码）。
+  # 开启后自动换成纯文本「@张新锐」：姓名优先取群成员名单（im:chat 权限即可），
+  # 取不到再试通讯录接口（需要 contact:contact.base:readonly）。
+  resolve_mentions: true
+  # @人名 后紧跟中文时自动补一个空格，避免「@张新锐找黄部汇报」粘连
+  mention_trailing_space: true
+  # 手工兜底：open_id → 姓名（识别不到、或想改成别名时填这里，优先级最高）
+  mention_names: {}
+  #   ou_7bccd58eb7696eff9313187c0c5213fd: 张新锐
+
+# 飞书开放平台自建应用凭证（必须换成你自己的！）
+feishu_docx:
+  enabled: true
+  app_id: "cli_REPLACE_ME"        # ← 替换为你的 App ID（cli_ 开头）
+  app_secret: "REPLACE_ME"         # ← 替换为你的 App Secret
+  cli_path: ''
+  # 单篇导出超时（秒）。大文档（几百 blocks）默认 180 秒会超时，这里放宽到 600。
+  timeout: 600
+
+obsidian:
+  # Obsidian 知识库的本地「一级目录」输出路径。
+  # 二级目录（子文件夹）会根据文档标题/内容自动生成，二级目录为空时才直接放一级目录。
+  output_dir: D:\工作\02-学习资料\obsidian\你的知识库\工作\飞书知识库
+  vault_name: 飞书知识库
+  category:
+    mode: hybrid          # hybrid=关键词+文件夹；keyword=仅关键词；folder=仅文件夹
+    # 关键词分类规则：命中的文档归入对应二级目录（category 名即二级目录名）
+    rules:
+      伺服驱动:
+        keywords: [伺服, 驱动, 电机, EtherCAT, 运动控制, PID, 编码器]
+      项目管理:
+        keywords: [项目, 计划, 周报, 里程碑, 需求, 评审]
+      硬件设计:
+        keywords: [硬件, 电路, PCB, 原理图, 器件, 选型, 电源]
+      软件算法:
+        keywords: [算法, 软件, 代码, MATLAB, Simulink, DSP, FPGA]
+      会议纪要:
+        keywords: [会议, 纪要, 周会, 月会]
+      制度规范:
+        keywords: [制度, 规范, 流程, 标准, SOP]
+    default_category: 会议纪要
+    # 低置信度归类（规则没把握）时是否在终端逐条询问；建议用 plan/apply 流程人工核对清单
+    confirm_other_categories: true
+
+# ============================================================
+# 可选：AI 兜底归类（二级目录语义分组）
+# 规则归类拿不准的文档，会调用这里的 OpenAI 兼容接口按标题给出二级目录名。
+# 不配置则这些文档在清单里标记「待确认」，由用户/助手人工确定。
+# ============================================================
+ai:
+  endpoint: ''            # 例如 https://api.openai.com/v1（会自动拼 /chat/completions）
+  api_key: ''
+  model: gpt-4o-mini
+
+sync:
+  state_file: ''          # 留空 = tmp/state.json（增量同步状态）
+  mode: incremental       # incremental=增量；full=全量
+  cache_dir: ''           # 留空 = tmp/cache（内容缓存）
+
+index:
+  enabled: true
+  # 索引文件名会自动与本地输出文件夹同名（例如「飞书知识库.md」），
+  # 不再使用 MOC.md；如需自定义可在这里指定文件名（不含 .md）。
+  filename: ''
+  title: ''
+
+# ============================================================
+# 技能专属临时目录（第 2 轮新增）
+# 运行过程中产生的临时文件（状态、日志、缓存、飞书图片资源 doc-fetch-resources、
+# OAuth token 等）都会放到这里，不再散落在「当前运行目录」。
+# 留空则默认使用本技能目录下的 tmp/ 文件夹。
+# ============================================================
+runtime:
+  tmp_dir: ''
+
+# ============================================================
+# 云盘文件夹 ↔ 本地文件夹 直接对应关系（可选，第 8 条需求）
+# 配置后：来自该云盘文件夹的文档会直接导出到对应的本地文件夹，
+# 并在本地目录索引中记录云盘文件夹名称与链接，便于反向更新。
+# ============================================================
+folder_mappings:
+  - cloud_folder: ""      # 云盘文件夹名称，例如 "会议纪要"
+    cloud_url: ""         # 云盘文件夹链接，例如 https://xxx.feishu.cn/drive/folder/fldcnXXXX
+    local_folder: ""      # 对应的本地文件夹名，例如 "会议纪要"
+
+logging:
+  level: INFO
+  log_file: ''            # 留空 = tmp/sync.log

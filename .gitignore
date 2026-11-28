@@ -1,0 +1,10 @@
+# 用户私有配置（含 app_secret），不要提交
+config.yaml
+
+# 运行期临时文件（技能专属 tmp 目录）
+tmp/
+*.log
+
+# Python 缓存
+__pycache__/
+*.pyc

@@ -1,0 +1,5 @@
+# 统一换行符，避免 Windows 上把 .sh / .py 转成 CRLF
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
